@@ -1,0 +1,44 @@
+[package]
+name = "axvora-crypto"
+version.workspace = true
+repository = "https://github.com/axvora-rs/crypto"
+documentation = "https://docs.rs/axvora-crypto"
+edition.workspace = true
+license.workspace = true
+readme.workspace = true
+rust-version.workspace = true
+description = "Crypto policy and inventory contracts for AXVORA applications."
+
+[dependencies]
+axvora-db = { workspace = true, optional = true, default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+sqlx = { workspace = true, optional = true, features = ["runtime-tokio"] }
+zeroize = { version = "1.9.2", features = ["alloc"] }
+rustls = { version = "0.23.48", default-features = false, features = ["std", "tls12", "aws_lc_rs", "prefer-post-quantum"], optional = true }
+openbao-sdk = { version = "=2.3.0", default-features = false, features = ["transit", "transit-bytes", "rustls-tls"], optional = true }
+tokio = { workspace = true, features = ["sync", "rt"], optional = true }
+age = { version = "=0.13.0", default-features = false, optional = true }
+age-core = { version = "=0.13.0", default-features = false, optional = true }
+bech32 = { version = "0.12", optional = true }
+ml-dsa = { version = "=0.1.2", default-features = false, features = ["alloc", "zeroize"], optional = true }
+getrandom = { version = "0.3", optional = true }
+
+[dev-dependencies]
+rcgen.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[features]
+default = []
+rustls-aws-lc = ["dep:rustls"]
+openbao-transit = ["dep:openbao-sdk", "dep:tokio"]
+envelope-age = ["dep:age", "dep:age-core", "dep:bech32", "dep:tokio", "tokio/rt"]
+ml-dsa = ["dep:ml-dsa", "dep:getrandom"]
+key-reference-sqlite = ["dep:axvora-db", "axvora-db/sqlite", "dep:sqlx", "sqlx/sqlite"]
+key-reference-postgres = ["dep:axvora-db", "axvora-db/postgres", "dep:sqlx", "sqlx/postgres"]
+
+[lints]
+workspace = true
