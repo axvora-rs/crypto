@@ -198,6 +198,7 @@ dependencies = [
 [[package]]
 name = "axvora-db"
 version = "0.1.0"
+source = "git+https://github.com/axvora-rs/data?branch=main#b14fa2e60c6239523b02c7713591c559b81ea85f"
 dependencies = [
  "async-trait",
  "serde",
@@ -3633,6 +3634,10 @@ version = "0.1.0"
 
 [[patch.unused]]
 name = "axvora-core"
+version = "0.1.0"
+
+[[patch.unused]]
+name = "axvora-db"
 version = "0.1.0"
 
 [[patch.unused]]

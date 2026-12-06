@@ -34,13 +34,6 @@ jobs:
           ref: main
           path: .ecosystem/identity
           persist-credentials: false
-      - name: Configure unpublished dependencies
-        run: |
-          mkdir -p .cargo
-          cat > .cargo/config.toml <<'EOF'
-          [patch.crates-io]
-          axvora-db = { path = ".ecosystem/data/crates/axvora-db" }
-          EOF
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: clippy, rustfmt
