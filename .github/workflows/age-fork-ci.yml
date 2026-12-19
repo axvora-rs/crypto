@@ -1,0 +1,53 @@
+name: Age fork verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: forks/axvora-age
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: dtolnay/rust-toolchain@8fb61af69707f5f85ec8c197f40cb6180e027d91
+        with:
+          toolchain: '1.94.0'
+          components: clippy, rustfmt
+      - name: Install release tools
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable install cargo-audit --version 0.23.0 --locked
+          cargo +stable install cargo-deny --version 0.22.3 --locked
+          cargo +stable install cargo-hack --version 0.6.48 --locked
+          cargo +stable install cargo-cyclonedx --version 0.5.10 --locked
+      - name: Verify source and features
+        run: |
+          cargo fmt --all -- --check
+          cargo check --all-targets --all-features --locked
+          cargo clippy --all-targets --all-features --locked -- -D warnings
+          cargo test --all-features --locked
+          cargo test --doc --all-features --locked
+          cargo doc --all-features --no-deps --locked
+          cargo hack check --each-feature --locked
+      - name: Verify security and package
+        run: |
+          cargo audit --deny warnings
+          cargo deny --all-features --locked check
+          cargo package --all-features --locked
+      - name: Generate and validate SBOM
+        run: |
+          cargo cyclonedx --all --all-features --target all --format json --spec-version 1.5 --override-filename bom
+          python3 -c 'import json; d=json.load(open("bom.json")); assert d["bomFormat"] == "CycloneDX" and d["components"]'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: axvora-age-sbom
+          path: forks/axvora-age/bom.json
+          if-no-files-found: error
