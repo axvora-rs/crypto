@@ -16,7 +16,7 @@ jobs:
       run:
         working-directory: forks/axvora-age
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@8fb61af69707f5f85ec8c197f40cb6180e027d91
         with:
           toolchain: '1.94.0'
@@ -46,7 +46,7 @@ jobs:
         run: |
           cargo cyclonedx --all --all-features --target all --format json --spec-version 1.5 --override-filename bom
           python3 -c 'import json; d=json.load(open("bom.json")); assert d["bomFormat"] == "CycloneDX" and d["components"]'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: axvora-age-sbom
           path: forks/axvora-age/bom.json
