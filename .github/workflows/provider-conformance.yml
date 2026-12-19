@@ -1,0 +1,88 @@
+name: Crypto provider conformance
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install MSRV
+        run: rustup toolchain install 1.94.0 --profile minimal
+      - name: Start disposable OpenBao
+        shell: bash
+        env:
+          BAO_TOKEN: axvora-ci-openbao-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          container="axvora-openbao-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          id=$(docker run --detach --rm --name "$container" --publish 127.0.0.1::8200 \
+            --env "BAO_DEV_ROOT_TOKEN_ID=$BAO_TOKEN" \
+            openbao/openbao@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9 \
+            server -dev -dev-no-store-token -dev-tls -dev-tls-cert-dir=/tmp -dev-listen-address=0.0.0.0:8200)
+          port=$(docker port "$id" 8200/tcp)
+          {
+            echo "BAO_CONTAINER=$id"
+            echo "BAO_PORT=${port##*:}"
+          } >> "$GITHUB_ENV"
+      - name: Test disposable OpenBao over TLS
+        shell: bash
+        env:
+          BAO_TOKEN: axvora-ci-openbao-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$BAO_PORT" =~ ^[0-9]+$ ]]
+          export BAO_ADDR=https://127.0.0.1:8200 BAO_CACERT=/tmp/vault-ca.pem BAO_TOKEN
+          echo "::add-mask::$BAO_TOKEN"
+          bao() { docker exec -i --env BAO_ADDR --env BAO_CACERT --env BAO_TOKEN "$BAO_CONTAINER" bao "$@"; }
+          ready=false
+          for _ in {1..120}; do
+            if bao status >/dev/null 2>&1; then ready=true; break; fi
+            sleep 1
+          done
+          [[ "$ready" == true ]]
+          docker cp "$BAO_CONTAINER:/tmp/vault-ca.pem" "$RUNNER_TEMP/bao-ca.pem"
+          # Compile before issuing time-limited test tokens on a cold runner.
+          cargo +1.94.0 test --locked -p axvora-crypto --features openbao-transit,envelope-age --test openbao_live --no-run
+          bao secrets enable transit >/dev/null
+          printf '%s\n' \
+            'path "transit/datakey/plaintext/*" { capabilities = ["update"] }' \
+            'path "transit/decrypt/*" { capabilities = ["update"] }' \
+            'path "transit/encrypt/*" { capabilities = ["update"] }' \
+            'path "transit/rewrap/*" { capabilities = ["update"] }' | bao policy write axvora-data - >/dev/null
+          printf '%s\n' \
+            'path "transit/keys/*" { capabilities = ["read"] }' \
+            'path "transit/keys/+/rotate" { capabilities = ["update"] }' | bao policy write axvora-admin - >/dev/null
+          export OPENBAO_DATA_TOKEN OPENBAO_ADMIN_TOKEN
+          OPENBAO_DATA_TOKEN=$(bao token create -policy=axvora-data -ttl=30m -field=token)
+          OPENBAO_ADMIN_TOKEN=$(bao token create -policy=axvora-admin -ttl=30m -field=token)
+          echo "::add-mask::$OPENBAO_DATA_TOKEN"
+          echo "::add-mask::$OPENBAO_ADMIN_TOKEN"
+          export OPENBAO_ADDR="https://127.0.0.1:$BAO_PORT" OPENBAO_TOKEN="$BAO_TOKEN"
+          export OPENBAO_CACERT="$RUNNER_TEMP/bao-ca.pem" OPENBAO_TLS_ROOTS_ONLY=true
+          for test in transit_data_key_context_rewrap_and_rotation envelope_round_trip_through_openbao_transit; do
+            log=$(mktemp)
+            if ! cargo +1.94.0 test --locked -p axvora-crypto --features openbao-transit,envelope-age --test openbao_live -- --ignored --exact --test-threads=1 "$test" >"$log" 2>&1; then
+              cat "$log"; rm "$log"; exit 1
+            fi
+            if ! grep -Fxq "test $test ... ok" "$log" || ! grep -Fq 'test result: ok. 1 passed; 0 failed; 0 ignored;' "$log"; then
+              cat "$log"; rm "$log"; exit 1
+            fi
+            echo "$test passed"
+            rm "$log"
+          done
+      - name: Remove disposable OpenBao
+        if: always()
+        run: docker rm -f "axvora-openbao-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >/dev/null 2>&1 || true

@@ -1,0 +1,3 @@
+# These upstream test vectors intentionally contain CRLF and whitespace.
+tests/testdata/** -text -whitespace
+LICENSE-APACHE -whitespace
