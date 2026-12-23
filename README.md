@@ -15,9 +15,9 @@
 
 ---
 
-Cryptographic policy, key-reference and provider capabilities for AXVORA. This repository is independently buildable.
+Cryptographic policy, key-reference and provider capabilities for AXVORA.
 
-## Install (pin 0.2.1 explicitly)
+## Install
 
 ```toml
 [dependencies]
@@ -25,21 +25,10 @@ axvora-crypto = "0.2.1"
 ```
 
 Requires Rust 1.94 or newer. Pre-1.0: APIs may change between minor releases.
-The authoritative ecosystem line is `0.2.1`; pin it explicitly — a bare
-`cargo add` resolves the historical `0.2.0` artifact, a premature release kept
-only for transparency. Until `0.2.1` is published (publication requires
-separate authorization), pin the Git revision. This checkout's history carries
-the local `v0.0.1` tag; see [CHANGELOG.md](CHANGELOG.md) and the
-[version policy](https://github.com/axvora-rs/axvora/blob/master/docs/version-policy.md)
-(branch `master`, unreleased).
 
 Features remain opt-in: `rustls-aws-lc`, `openbao-transit`, `envelope-age`, `ml-dsa`, `slh-dsa`, `key-reference-sqlite`, and `key-reference-postgres`.
 
 > Verification level: targeted local and isolated-provider tests (hybrid TLS on loopback, OpenBao dev-server). No security certification is claimed; see the [implementation status](https://github.com/axvora-rs/axvora/blob/master/docs/implementation-status.md) and [SECURITY policy](https://github.com/axvora-rs/axvora/blob/master/SECURITY.md).
-
-## Local ecosystem build
-
-From the local ecosystem root, the workspace Cargo config patches the git-pinned `axvora-db` dependency to `data` for cross-repository development. This keeps machine-specific paths out of this package's manifests.
 
 ## Verification
 
