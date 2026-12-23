@@ -1,0 +1,14 @@
+# libFuzzer grows the corpus in place and writes crash artifacts here.
+corpus/*/*
+!corpus/envelope_header/valid-header
+!corpus/envelope_header/truncated-header
+!corpus/envelope_header/empty
+!corpus/checkpoint_decode/checkpoint.json
+!corpus/checkpoint_decode/checkpoint-defaults.json
+!corpus/checkpoint_decode/truncated.json
+!corpus/checkpoint_decode/empty
+artifacts/
+coverage/
+
+# cargo-fuzz regenerates this for the detached fuzz crate.
+Cargo.lock

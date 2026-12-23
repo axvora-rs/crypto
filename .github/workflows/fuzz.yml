@@ -1,0 +1,48 @@
+name: Property tests and fuzz smoke
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 2'
+
+concurrency:
+  group: fuzz-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  property-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: dtolnay/rust-toolchain@8fb61af69707f5f85ec8c197f40cb6180e027d91
+        with:
+          toolchain: stable
+      # Every property is named prop_*; proptest shrinking stays enabled.
+      - name: Property tests
+        run: cargo test -p axvora-crypto --all-features prop_
+
+  fuzz-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: dtolnay/rust-toolchain@8fb61af69707f5f85ec8c197f40cb6180e027d91
+        with:
+          toolchain: nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - name: Fuzz envelope header (bounded)
+        run: |
+          set -euo pipefail
+          cd fuzz
+          cargo +nightly fuzz run envelope_header -- -max_total_time=30 -rss_limit_mb=2048
+      - name: Fuzz migration checkpoint decoder (bounded)
+        run: |
+          set -euo pipefail
+          cd fuzz
+          cargo +nightly fuzz run checkpoint_decode -- -max_total_time=30 -rss_limit_mb=2048
