@@ -76,4 +76,4 @@ JOSE/COSE, X.509, and identity-provider interoperability are not implemented.
 - [BSI TR-02102](https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html)
 - [EU coordinated PQC roadmap](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography)
 - [OWASP Post-Quantum Cryptography Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Post_Quantum_Cryptography_Cheat_Sheet.html)
-- [Rustls AWS-LC-RS key-exchange groups](https://github.com/rustls/rustls/blob/main/rustls/src/crypto/aws_lc_rs/mod.rs)
+- [Rustls](https://github.com/rustls/rustls) - TLS implementation using the AWS-LC-RS cryptographic backend.
