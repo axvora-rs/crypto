@@ -230,7 +230,7 @@ dependencies = [
 [[package]]
 name = "axvora-db"
 version = "0.2.1"
-source = "git+https://github.com/axvora-rs/data?rev=9ea432b62c30eb5d6fa41a65b8b79b834dfc33f8#9ea432b62c30eb5d6fa41a65b8b79b834dfc33f8"
+source = "git+https://github.com/axvora-rs/data?rev=ebf2bf1ddbee3ff3c4a36cf5a7e53149472532a2#ebf2bf1ddbee3ff3c4a36cf5a7e53149472532a2"
 dependencies = [
  "async-trait",
  "serde",
