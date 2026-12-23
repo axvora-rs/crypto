@@ -47,3 +47,14 @@ remain contract-only. Cloud KMS, Vault, PKCS#11, and application envelope
 encryption are not implemented. Applications that do not opt into
 application-level encryption have no remote KMS dependency. Provider errors
 are surfaced; no AXVORA encrypted-data consumer is wired yet.
+
+The typed `ProviderRegistry` registers each provider under a `ProviderId` and
+an explicit `ProviderKind` (`software`, `hsm`, `tpm`, `cloud_kms`). The same
+capability traits serve every kind, so HSM and TPM interfaces are supported
+without a separate contract, and a provider's kind cannot change after its
+first registration. `CryptoPolicy::select_providers` performs explicit,
+fail-closed selection; there is no default provider. The lifecycle manager
+also requires provider confirmation for rotation and revocation, an audit
+event for audited revocation, and identity-confirmed restore. No HSM or TPM
+adapter is implemented or tested against hardware; the kind only declares the
+infrastructure class.

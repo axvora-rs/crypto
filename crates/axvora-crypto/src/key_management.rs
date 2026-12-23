@@ -251,6 +251,9 @@ pub trait KeyAuditProvider: Send + Sync {
     fn audit_events<'a>(&'a self, key_id: &'a KeyId) -> ProviderFuture<'a, Vec<KeyAuditEvent>>;
 }
 
+/// Audit operation label a provider records after a successful revocation.
+pub const REVOKE_AUDIT_OPERATION: &str = "revoke";
+
 /// Optional sealed backup and recovery operations for supported providers.
 pub trait KeyRecoveryProvider: Send + Sync {
     fn backup_key<'a>(&'a self, key_id: &'a KeyId) -> ProviderFuture<'a, KeyBackup>;
@@ -398,6 +401,89 @@ impl<P: KeyAdministrationProvider, R: KeyReferenceStore> KeyLifecycleManager<P, 
             .await
             .map_err(KeyLifecycleError::Provider)
     }
+
+    /// Rotates one provider key and returns the provider-reported metadata.
+    pub async fn rotate_key(&self, key_id: &KeyId) -> Result<KeyMetadata, KeyLifecycleError> {
+        let metadata = self
+            .provider
+            .rotate_key(key_id)
+            .await
+            .map_err(KeyLifecycleError::Provider)?;
+        if metadata.id != *key_id {
+            return Err(KeyLifecycleError::ProviderMetadataMismatch);
+        }
+        Ok(metadata)
+    }
+
+    /// Revokes one provider key and requires the provider to confirm the
+    /// revoked state. A provider that cannot revoke fails closed with
+    /// [`KeyManagementError::UnsupportedOperation`].
+    pub async fn revoke_key(&self, key_id: &KeyId) -> Result<KeyMetadata, KeyLifecycleError> {
+        let metadata = self
+            .provider
+            .revoke_key(key_id)
+            .await
+            .map_err(KeyLifecycleError::Provider)?;
+        if metadata.id != *key_id || !metadata.revoked {
+            return Err(KeyLifecycleError::RevocationNotConfirmed);
+        }
+        Ok(metadata)
+    }
+}
+
+impl<P: KeyAdministrationProvider + KeyAuditProvider, R: KeyReferenceStore>
+    KeyLifecycleManager<P, R>
+{
+    /// Revokes a key and requires a successful provider audit event with
+    /// [`REVOKE_AUDIT_OPERATION`] for the same key before reporting success.
+    pub async fn audited_revoke_key(
+        &self,
+        key_id: &KeyId,
+    ) -> Result<KeyMetadata, KeyLifecycleError> {
+        let metadata = self.revoke_key(key_id).await?;
+        let events = self
+            .provider
+            .audit_events(key_id)
+            .await
+            .map_err(KeyLifecycleError::Provider)?;
+        if !events.iter().any(|event| {
+            event.key_id == *key_id && event.succeeded && event.operation == REVOKE_AUDIT_OPERATION
+        }) {
+            return Err(KeyLifecycleError::RevocationAuditMissing);
+        }
+        Ok(metadata)
+    }
+}
+
+impl<P: KeyAdministrationProvider + KeyRecoveryProvider, R: KeyReferenceStore>
+    KeyLifecycleManager<P, R>
+{
+    /// Produces a provider-wrapped backup artifact. The provider must not place
+    /// plaintext key material in it.
+    pub async fn backup_key(&self, key_id: &KeyId) -> Result<KeyBackup, KeyLifecycleError> {
+        self.provider
+            .backup_key(key_id)
+            .await
+            .map_err(KeyLifecycleError::Provider)
+    }
+
+    /// Restores a backed-up key and verifies that the provider reports the
+    /// requested key identity.
+    pub async fn restore_key(
+        &self,
+        key_id: &KeyId,
+        backup: &KeyBackup,
+    ) -> Result<KeyMetadata, KeyLifecycleError> {
+        let metadata = self
+            .provider
+            .restore_key(key_id, backup)
+            .await
+            .map_err(KeyLifecycleError::Provider)?;
+        if metadata.id != *key_id {
+            return Err(KeyLifecycleError::ProviderMetadataMismatch);
+        }
+        Ok(metadata)
+    }
 }
 
 /// Unforgeable outside this crate; provider implementations can only receive
@@ -485,6 +571,12 @@ pub enum KeyLifecycleError {
     KeyStillReferenced,
     #[error("a previous key deletion has an unresolved outcome")]
     DeletionPending,
+    #[error("the key provider returned metadata for a different key")]
+    ProviderMetadataMismatch,
+    #[error("the key provider did not confirm the revoked state")]
+    RevocationNotConfirmed,
+    #[error("the key provider has no successful revocation audit event")]
+    RevocationAuditMissing,
     #[error(transparent)]
     Provider(KeyManagementError),
 }
