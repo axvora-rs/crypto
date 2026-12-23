@@ -307,6 +307,7 @@ fn test_policy() -> CryptoPolicy {
         authentication: Default::default(),
         signatures: Default::default(),
         storage: Default::default(),
+        providers: Default::default(),
         exceptions: Vec::new(),
     }
 }

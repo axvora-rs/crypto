@@ -82,6 +82,7 @@ fn context_is_bounded_and_transport_policy_fails_closed() {
         authentication: Default::default(),
         signatures: Default::default(),
         storage: Default::default(),
+        providers: Default::default(),
         exceptions: Vec::new(),
     };
     validate_transport_policy(&policy).unwrap_or_else(|error| panic!("{error}"));
@@ -118,4 +119,31 @@ fn context_is_bounded_and_transport_policy_fails_closed() {
         validate_transport_policy(&restricted),
         Err(KeyManagementError::UnsupportedOperation)
     ));
+}
+
+/// Property-based test for the OpenBao wrapped-key version parser.
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 256, ..ProptestConfig::default() })]
+
+        /// Arbitrary text is either a `vault:v<digits>:` version or the typed
+        /// invalid-wrapped-key error; parsing never panics.
+        #[test]
+        fn prop_wrapped_version_is_total(text in any::<String>()) {
+            match wrapped_version(&text) {
+                Ok(version) => {
+                    prop_assert!(text.starts_with("vault:v"));
+                    prop_assert!(!version.is_empty());
+                    prop_assert!(version.bytes().all(|byte| byte.is_ascii_digit()));
+                }
+                Err(error) => prop_assert!(matches!(
+                    error,
+                    KeyManagementError::InvalidWrappedKey
+                )),
+            }
+        }
+    }
 }

@@ -1,7 +1,15 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+
+use crate::{
+    DataKeyProvider, DataKeys, KeyAdministration, KeyAdministrationProvider, KeyAudit,
+    KeyAuditProvider, KeyRecovery, KeyRecoveryProvider, ProviderCapability, ProviderId,
+    ProviderRegistry, ProviderRegistryError,
+};
 
 /// Version identifier for a crypto policy document.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -124,6 +132,43 @@ pub struct StoragePolicy {
     pub deprecated_after_unix_seconds: BTreeMap<String, u64>,
 }
 
+/// Explicit provider selection for each capability. An absent entry means the
+/// application has not selected a provider for that capability; there is no
+/// implicit default.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProviderPolicy {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_key: Option<ProviderId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub administration: Option<ProviderId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audit: Option<ProviderId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<ProviderId>,
+}
+
+/// Typed provider handles selected by a [`CryptoPolicy`].
+#[derive(Clone)]
+pub struct SelectedProviders {
+    pub data_key: Option<Arc<dyn DataKeyProvider>>,
+    pub administration: Option<Arc<dyn KeyAdministrationProvider>>,
+    pub audit: Option<Arc<dyn KeyAuditProvider>>,
+    pub recovery: Option<Arc<dyn KeyRecoveryProvider>>,
+}
+
+impl fmt::Debug for SelectedProviders {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SelectedProviders")
+            .field("data_key", &self.data_key.is_some())
+            .field("administration", &self.administration.is_some())
+            .field("audit", &self.audit.is_some())
+            .field("recovery", &self.recovery.is_some())
+            .finish()
+    }
+}
+
 /// Algorithm allowlists and profile requirements for one application.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -134,6 +179,8 @@ pub struct CryptoPolicy {
     pub authentication: AuthenticationPolicy,
     pub signatures: SignaturePolicy,
     pub storage: StoragePolicy,
+    #[serde(default)]
+    pub providers: ProviderPolicy,
     pub exceptions: Vec<PolicyException>,
 }
 
@@ -225,6 +272,32 @@ impl CryptoPolicy {
             .as_secs();
         self.validate_at(now)
     }
+
+    /// Resolves the explicit provider names in this policy against a typed
+    /// registry. Every configured name must exist with the matching
+    /// capability; an unconfigured capability stays `None` rather than
+    /// falling back to any registered provider.
+    pub fn select_providers(
+        &self,
+        registry: &ProviderRegistry,
+    ) -> Result<SelectedProviders, ProviderRegistryError> {
+        Ok(SelectedProviders {
+            data_key: select::<DataKeys>(registry, self.providers.data_key.as_ref())?,
+            administration: select::<KeyAdministration>(
+                registry,
+                self.providers.administration.as_ref(),
+            )?,
+            audit: select::<KeyAudit>(registry, self.providers.audit.as_ref())?,
+            recovery: select::<KeyRecovery>(registry, self.providers.recovery.as_ref())?,
+        })
+    }
+}
+
+fn select<C: ProviderCapability>(
+    registry: &ProviderRegistry,
+    id: Option<&ProviderId>,
+) -> Result<Option<Arc<C::Provider>>, ProviderRegistryError> {
+    id.map(|id| registry.get::<C>(id)).transpose()
 }
 
 /// Time-bounded policy exception with a named owner and reviewable rationale.
