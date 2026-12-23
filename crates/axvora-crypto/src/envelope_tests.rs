@@ -385,3 +385,109 @@ async fn empty_and_short_keys_are_rejected() {
         Err(EnvelopeError::InvalidHeader)
     ));
 }
+
+/// Property-based tests for the header codec and the context hash. They run
+/// with the `envelope-age` feature (CI uses `--all-features`).
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn header_strategy() -> impl Strategy<Value = Header> {
+        (
+            "[A-Za-z0-9][A-Za-z0-9._/-]{0,31}",
+            "[A-Za-z0-9][A-Za-z0-9._-]{0,15}",
+            any::<[u8; 32]>(),
+            prop::collection::vec(any::<u8>(), 1..=64),
+        )
+            .prop_map(|(key_id, key_version, context_hash, wrapped_key)| Header {
+                key_id: KeyId::new(key_id).expect("generated key id is valid"),
+                key_version,
+                context_hash,
+                wrapped_key,
+            })
+    }
+
+    fn context_strategy() -> impl Strategy<Value = EncryptionContext> {
+        (
+            "[A-Za-z0-9][A-Za-z0-9._/-]{0,31}",
+            "[A-Za-z0-9][A-Za-z0-9._/-]{0,31}",
+            prop::collection::btree_map("[A-Za-z0-9._-]{1,16}", ".{0,32}", 0..=8),
+        )
+            .prop_map(|(tenant, resource, attributes)| {
+                EncryptionContext::new(tenant, resource, attributes)
+                    .expect("generated context is valid")
+            })
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { cases: 128, ..ProptestConfig::default() })]
+
+        /// Any byte string is either a header whose fields respect the
+        /// documented bounds or a typed error; it never panics. An accepted
+        /// header always re-encodes to itself.
+        #[test]
+        fn prop_header_read_is_total(
+            bytes in prop::collection::vec(any::<u8>(), 0..=MAX_HEADER_BYTES + 32)
+        ) {
+            match Header::read(&mut Cursor::new(bytes)) {
+                Ok(header) => {
+                    prop_assert!(!header.key_id.as_str().is_empty());
+                    prop_assert!(header.key_id.as_str().len() <= MAX_KEY_ID_BYTES);
+                    prop_assert!(!header.key_version.is_empty());
+                    prop_assert!(header.key_version.len() <= MAX_KEY_VERSION_BYTES);
+                    prop_assert!(!header.wrapped_key.is_empty());
+                    prop_assert!(header.wrapped_key.len() <= MAX_WRAPPED_KEY_BYTES);
+                    let mut encoded = Vec::new();
+                    header.write(&mut encoded).expect("decoded header re-encodes");
+                    prop_assert!(encoded.len() <= MAX_HEADER_BYTES);
+                    let redecoded = Header::read(&mut Cursor::new(encoded))
+                        .expect("re-encoded header decodes");
+                    prop_assert_eq!(redecoded, header);
+                }
+                Err(error) => prop_assert!(matches!(
+                    error,
+                    EnvelopeError::InvalidHeader | EnvelopeError::UnsupportedVersion
+                )),
+            }
+        }
+
+        /// Valid headers survive write -> read unchanged.
+        #[test]
+        fn prop_header_write_read_round_trips(header in header_strategy()) {
+            let mut encoded = Vec::new();
+            header.write(&mut encoded).expect("header encodes");
+            let decoded = Header::read(&mut Cursor::new(encoded)).expect("encoded header decodes");
+            prop_assert_eq!(decoded, header);
+        }
+
+        /// A truncated header is rejected: the codec never returns a partial
+        /// header for a prefix of a valid encoding.
+        #[test]
+        fn prop_truncated_header_is_rejected(
+            header in header_strategy(),
+            position in 0u16..1000,
+        ) {
+            let mut encoded = Vec::new();
+            header.write(&mut encoded).expect("header encodes");
+            let cut = (usize::from(position) * encoded.len()) / 1000;
+            prop_assert!(cut < encoded.len());
+            prop_assert!(Header::read(&mut Cursor::new(&encoded[..cut])).is_err());
+        }
+
+        /// The context hash is deterministic and, in bounded samples, distinct
+        /// contexts never share a hash.
+        #[test]
+        fn prop_context_hash_is_deterministic_and_distinguishes_contexts(
+            left in context_strategy(),
+            right in context_strategy(),
+        ) {
+            prop_assert_eq!(context_hash(&left).ok(), context_hash(&left).ok());
+            if let (Some(left_hash), Some(right_hash)) =
+                (context_hash(&left).ok(), context_hash(&right).ok())
+                && left != right
+            {
+                prop_assert_ne!(left_hash, right_hash);
+            }
+        }
+    }
+}

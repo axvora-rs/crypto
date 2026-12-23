@@ -15,6 +15,9 @@ pub mod envelope;
 #[cfg(feature = "ml-dsa")]
 pub mod ml_dsa;
 
+#[cfg(feature = "slh-dsa")]
+pub mod slh_dsa;
+
 pub mod migration;
 
 pub mod spiffe;
@@ -26,11 +29,13 @@ mod encryption;
 mod inventory;
 mod key_management;
 mod policy;
+mod provider_registry;
 
 pub use encryption::*;
 pub use inventory::*;
 pub use key_management::*;
 pub use policy::*;
+pub use provider_registry::*;
 
 #[cfg(test)]
 mod tests;

@@ -152,6 +152,7 @@ fn policy(require_hybrid: bool) -> Result<CryptoPolicy, PolicyError> {
         authentication: AuthenticationPolicy::default(),
         signatures: SignaturePolicy::default(),
         storage: StoragePolicy::default(),
+        providers: Default::default(),
         exceptions: Vec::new(),
     })
 }
@@ -383,4 +384,169 @@ async fn definitive_delete_failure_releases_the_fence() {
         ))
     ));
     assert!(!references.is_deletion_pending());
+}
+
+struct TestLifecycleProvider {
+    revoked: bool,
+    audit_operation: &'static str,
+    restored_id: Option<KeyId>,
+}
+
+impl KeyAdministrationProvider for TestLifecycleProvider {
+    fn rotate_key<'a>(&'a self, key_id: &'a KeyId) -> ProviderFuture<'a, KeyMetadata> {
+        Box::pin(async move {
+            Ok(KeyMetadata {
+                id: key_id.clone(),
+                version: "2".into(),
+                algorithm: "KMS-managed".into(),
+                revoked: false,
+            })
+        })
+    }
+
+    fn revoke_key<'a>(&'a self, key_id: &'a KeyId) -> ProviderFuture<'a, KeyMetadata> {
+        Box::pin(async move {
+            Ok(KeyMetadata {
+                id: key_id.clone(),
+                version: "2".into(),
+                algorithm: "KMS-managed".into(),
+                revoked: self.revoked,
+            })
+        })
+    }
+
+    fn delete_key<'a>(
+        &'a self,
+        _key_id: &'a KeyId,
+        _guard: &'a DeletionGuard,
+    ) -> ProviderFuture<'a, ()> {
+        Box::pin(async { Err(KeyManagementError::UnsupportedOperation) })
+    }
+}
+
+impl KeyAuditProvider for TestLifecycleProvider {
+    fn audit_events<'a>(&'a self, key_id: &'a KeyId) -> ProviderFuture<'a, Vec<KeyAuditEvent>> {
+        Box::pin(async move {
+            Ok(vec![KeyAuditEvent {
+                key_id: key_id.clone(),
+                operation: self.audit_operation.to_owned(),
+                actor: "test".to_owned(),
+                occurred_at_unix_seconds: 1,
+                succeeded: true,
+            }])
+        })
+    }
+}
+
+impl KeyRecoveryProvider for TestLifecycleProvider {
+    fn backup_key<'a>(&'a self, _key_id: &'a KeyId) -> ProviderFuture<'a, KeyBackup> {
+        Box::pin(async { KeyBackup::from_wrapped_bytes(vec![0xA5; 16]) })
+    }
+
+    fn restore_key<'a>(
+        &'a self,
+        key_id: &'a KeyId,
+        _backup: &'a KeyBackup,
+    ) -> ProviderFuture<'a, KeyMetadata> {
+        Box::pin(async move {
+            Ok(KeyMetadata {
+                id: self.restored_id.clone().unwrap_or_else(|| key_id.clone()),
+                version: "3".into(),
+                algorithm: "KMS-managed".into(),
+                revoked: false,
+            })
+        })
+    }
+}
+
+fn lifecycle_provider(
+    revoked: bool,
+    audit_operation: &'static str,
+    restored_id: Option<KeyId>,
+) -> TestLifecycleProvider {
+    TestLifecycleProvider {
+        revoked,
+        audit_operation,
+        restored_id,
+    }
+}
+
+#[tokio::test]
+async fn rotation_and_revocation_require_provider_confirmation() {
+    let key_id = KeyId::new("kms/team/key-1").unwrap_or_else(|error| panic!("key id: {error}"));
+    let references = TestKeyReferences::new(false);
+
+    let manager = KeyLifecycleManager::new(
+        lifecycle_provider(false, REVOKE_AUDIT_OPERATION, None),
+        references.clone(),
+    );
+    assert_eq!(
+        manager
+            .rotate_key(&key_id)
+            .await
+            .unwrap_or_else(|error| panic!("rotate: {error}"))
+            .version,
+        "2"
+    );
+    assert!(matches!(
+        manager.revoke_key(&key_id).await,
+        Err(KeyLifecycleError::RevocationNotConfirmed)
+    ));
+
+    let manager = KeyLifecycleManager::new(
+        lifecycle_provider(true, REVOKE_AUDIT_OPERATION, None),
+        references,
+    );
+    assert!(
+        manager
+            .audited_revoke_key(&key_id)
+            .await
+            .unwrap_or_else(|error| panic!("audited revoke: {error}"))
+            .revoked
+    );
+}
+
+#[tokio::test]
+async fn revocation_requires_a_matching_audit_event() {
+    let key_id = KeyId::new("kms/team/key-1").unwrap_or_else(|error| panic!("key id: {error}"));
+    let manager = KeyLifecycleManager::new(
+        lifecycle_provider(true, "delete", None),
+        TestKeyReferences::new(false),
+    );
+    assert!(matches!(
+        manager.audited_revoke_key(&key_id).await,
+        Err(KeyLifecycleError::RevocationAuditMissing)
+    ));
+}
+
+#[tokio::test]
+async fn backup_and_restore_preserve_the_key_identity() {
+    let key_id = KeyId::new("kms/team/key-1").unwrap_or_else(|error| panic!("key id: {error}"));
+    let manager = KeyLifecycleManager::new(
+        lifecycle_provider(true, REVOKE_AUDIT_OPERATION, None),
+        TestKeyReferences::new(false),
+    );
+    let backup = manager
+        .backup_key(&key_id)
+        .await
+        .unwrap_or_else(|error| panic!("backup: {error}"));
+    assert!(!backup.as_bytes().is_empty());
+    assert_eq!(
+        manager
+            .restore_key(&key_id, &backup)
+            .await
+            .unwrap_or_else(|error| panic!("restore: {error}"))
+            .id,
+        key_id
+    );
+
+    let wrong_id = KeyId::new("kms/team/key-2").unwrap_or_else(|error| panic!("key id: {error}"));
+    let manager = KeyLifecycleManager::new(
+        lifecycle_provider(true, REVOKE_AUDIT_OPERATION, Some(wrong_id)),
+        TestKeyReferences::new(false),
+    );
+    assert!(matches!(
+        manager.restore_key(&key_id, &backup).await,
+        Err(KeyLifecycleError::ProviderMetadataMismatch)
+    ));
 }

@@ -49,6 +49,17 @@ mod codec;
 
 use codec::{Header, context_hash, pq_identity};
 
+/// Parses one envelope header from `input`.
+///
+/// This is a hidden entry point for the out-of-tree cargo-fuzz targets in
+/// `fuzz/`, enabled only by the `fuzzing` feature. It exercises exactly the
+/// same codec as decryption without requiring a key provider or runtime.
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn fuzz_read_header(input: &[u8]) -> Result<(), EnvelopeError> {
+    Header::read(&mut std::io::Cursor::new(input)).map(|_| ())
+}
+
 /// Envelope encryption backed by a data-key provider.
 ///
 /// `key_id` identifies the key-encryption key (KEK). Data keys are generated

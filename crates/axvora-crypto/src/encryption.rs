@@ -83,15 +83,18 @@ pub enum SignatureAlgorithm {
     MlDsa44,
     MlDsa65,
     MlDsa87,
+    /// SLH-DSA (FIPS 205) with SHAKE-128f parameters.
+    SlhDsaShake128f,
 }
 
 impl SignatureAlgorithm {
-    /// FIPS 204 / RFC 9964 algorithm name.
+    /// Standardized algorithm name (FIPS 204 / RFC 9964, FIPS 205).
     pub const fn identifier(self) -> &'static str {
         match self {
             Self::MlDsa44 => "ML-DSA-44",
             Self::MlDsa65 => "ML-DSA-65",
             Self::MlDsa87 => "ML-DSA-87",
+            Self::SlhDsaShake128f => "SLH-DSA-SHAKE-128f",
         }
     }
 
@@ -102,6 +105,7 @@ impl SignatureAlgorithm {
             "ML-DSA-44" => Ok(Self::MlDsa44),
             "ML-DSA-65" => Ok(Self::MlDsa65),
             "ML-DSA-87" => Ok(Self::MlDsa87),
+            "SLH-DSA-SHAKE-128f" => Ok(Self::SlhDsaShake128f),
             _ => Err(SignatureError::UnsupportedAlgorithm),
         }
     }
