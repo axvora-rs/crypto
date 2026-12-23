@@ -13,3 +13,9 @@ Compare this directory with the extracted crates.io `age-0.13.0` source. The ups
 - Registry package: `axvora-age` 0.13.0, library name `age`. The separate package name ensures consumers receive this reviewed localization change without relying on a Cargo Git override. The unused `rust-embed` dependency was removed.
 
 - Benchmark profiling through `pprof` was removed because its `inferno` dependency pulls vulnerable `quick-xml` 0.26. The Criterion benchmarks remain available. Formatting and lint fixes preserve behavior. The fork forbids unsafe code.
+
+- The local manifest omits unused direct `blowfish`, `ml-kem`, `num-traits`,
+  `salsa20`, and `sha3` dependencies. Hybrid encryption uses `hpke`; no
+  source or public feature changes are required.
+- The internal identity-file entry boxes the large post-quantum identity to
+  satisfy the current Clippy size check and bound per-entry memory overhead.

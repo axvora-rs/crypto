@@ -28,7 +28,7 @@ enum IdentityFileEntry {
     #[cfg(feature = "legacy-decrypt")]
     Classic(x25519::Identity),
     /// The "pq" age identity type.
-    Pq(pq::Identity),
+    Pq(Box<pq::Identity>),
     /// A plugin-compatible identity.
     #[cfg(feature = "plugin")]
     #[cfg_attr(docsrs, doc(cfg(feature = "plugin")))]
@@ -44,7 +44,7 @@ impl IdentityFileEntry {
         match self {
             #[cfg(feature = "legacy-decrypt")]
             IdentityFileEntry::Classic(i) => Ok(Box::new(i)),
-            IdentityFileEntry::Pq(i) => Ok(Box::new(i)),
+            IdentityFileEntry::Pq(i) => Ok(i),
             #[cfg(feature = "plugin")]
             IdentityFileEntry::Plugin(i) => Ok(Box::new(
                 crate::plugin::Plugin::new(i.plugin())
@@ -112,7 +112,7 @@ impl IdentityFile<NoCallbacks> {
             }
 
             if let Ok(identity) = line.parse::<pq::Identity>() {
-                identities.push(IdentityFileEntry::Pq(identity));
+                identities.push(IdentityFileEntry::Pq(Box::new(identity)));
             } else if let Some(identity) = {
                 #[cfg(feature = "plugin")]
                 {
