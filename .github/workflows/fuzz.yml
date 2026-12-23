@@ -3,11 +3,15 @@ name: Fuzz smoke
 on:
   push:
     branches: [master]
-  pull_request:
-  workflow_dispatch:
+    paths:
+      - 'fuzz/**'
+      - 'crates/axvora-crypto/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/fuzz.yml'
   schedule:
     - cron: '0 6 * * 2'
-
+  workflow_dispatch:
 concurrency:
   group: fuzz-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
