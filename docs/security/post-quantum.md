@@ -51,6 +51,23 @@ OIDC provider. Existing classical JWT verification remains unchanged. Composite
 signature formats are not implemented because no single composite format is
 finalized for these interfaces.
 
+## SLH-DSA
+
+`axvora-crypto` provides an optional SLH-DSA-SHAKE-128f provider (`slh-dsa`
+feature) backed by the maintained RustCrypto `slh-dsa` crate (0.2.0, FIPS 205).
+SLH-DSA is a stateless hash-based signature scheme, so its security rests only on
+hash-function assumptions, at the cost of large signatures (17 088 bytes for
+128f) and slower signing than ML-DSA. The provider keeps private keys internal,
+exposes only the 32-byte public verifying key, accepts only the exact identifier
+`SLH-DSA-SHAKE-128f`, and rejects tampered, wrong-key, malformed, and
+unrelated-algorithm inputs. Encoded sizes are tested against FIPS 205.
+
+Interoperability with OpenSSL 4.1.1 is verified in both directions by the ignored
+test `tests/slh_dsa_openssl_interop.rs`. Decision: SLH-DSA is evaluated and
+adopted as an optional secondary provider, not a default or an ML-DSA
+replacement. Only one of the twelve FIPS 205 parameter sets is exposed, and
+JOSE/COSE, X.509, and identity-provider interoperability are not implemented.
+
 ## Sources
 
 - [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)
