@@ -10,7 +10,7 @@ readme = "README.md"
 rust-version = "1.94"
 
 [workspace.dependencies]
-axvora-db = { version = "0.2.1", git = "https://github.com/axvora-rs/data", rev = "ed6b779facc889a61aeb9eaa2467f1523de10912", default-features = false }
+axvora-db = { version = "0.2.1", git = "https://github.com/axvora-rs/data", rev = "9ea432b62c30eb5d6fa41a65b8b79b834dfc33f8", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
