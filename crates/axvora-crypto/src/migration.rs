@@ -49,6 +49,12 @@ pub enum MigrationError {
 mod record;
 mod report;
 
+#[cfg(feature = "envelope-age")]
+mod envelope;
+
+#[cfg(feature = "envelope-age")]
+pub use envelope::EnvelopeMigrationCipher;
+
 pub use record::{MigrationCipher, MigrationRecordStore, StoredRecord, SwapOutcome};
 pub use report::{
     MigrationCheckpoint, MigrationPlan, MigrationPolicy, MigrationReport, RollbackGuidance,

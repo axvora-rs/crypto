@@ -32,10 +32,20 @@ deletes key material by itself.
   records that rollback requires the legacy keys and the store's retained prior
   ciphertext.
 
+## Envelope adapter
+
+`EnvelopeMigrationCipher` (enabled by the `envelope-age` feature) implements
+`MigrationCipher` over `EnvelopeEncryption`. One adapter instance is bound to
+one `EncryptionContext`; ciphertext from another tenant or resource fails
+closed. Re-encryption obtains fresh data keys from the configured
+`DataKeyProvider`, so the same wiring reaches a software provider, an HSM or
+TPM provider, or a KMS such as the OpenBao Transit adapter. The migration
+engine never sees provider-specific types.
+
 ## Not yet implemented or verified
 
-- Wiring the migration cipher directly to the age envelope provider and an
-  external KMS.
+- A live external KMS migration run; the adapter tests use an in-memory
+  data-key provider.
 - Key rewrapping during migration and automated background scheduling.
 - Progress reporting beyond the durable checkpoint and run report.
 - Auditing of policy changes to an external audit store.
