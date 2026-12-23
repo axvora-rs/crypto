@@ -179,9 +179,14 @@ pub struct CryptoPolicy {
     pub authentication: AuthenticationPolicy,
     pub signatures: SignaturePolicy,
     pub storage: StoragePolicy,
-    #[serde(default)]
-    pub providers: ProviderPolicy,
     pub exceptions: Vec<PolicyException>,
+}
+
+/// Policy plus explicit provider selection for capability resolution.
+#[derive(Clone, Copy, Debug)]
+pub struct CryptoProviderSelection<'a> {
+    pub policy: &'a CryptoPolicy,
+    pub providers: &'a ProviderPolicy,
 }
 
 impl CryptoPolicy {
@@ -272,11 +277,12 @@ impl CryptoPolicy {
             .as_secs();
         self.validate_at(now)
     }
+}
 
-    /// Resolves the explicit provider names in this policy against a typed
-    /// registry. Every configured name must exist with the matching
-    /// capability; an unconfigured capability stays `None` rather than
-    /// falling back to any registered provider.
+impl CryptoProviderSelection<'_> {
+    /// Resolves the explicit provider names against a typed registry. Every
+    /// configured name must exist with the matching capability; an unconfigured
+    /// capability stays `None` rather than falling back to any registered provider.
     pub fn select_providers(
         &self,
         registry: &ProviderRegistry,

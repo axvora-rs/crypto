@@ -82,7 +82,6 @@ fn context_is_bounded_and_transport_policy_fails_closed() {
         authentication: Default::default(),
         signatures: Default::default(),
         storage: Default::default(),
-        providers: Default::default(),
         exceptions: Vec::new(),
     };
     validate_transport_policy(&policy).unwrap_or_else(|error| panic!("{error}"));

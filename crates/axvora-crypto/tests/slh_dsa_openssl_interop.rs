@@ -30,7 +30,7 @@ use std::{
     process::{Command, Output},
 };
 
-use axvora_crypto::{SignatureAlgorithm, SignatureProvider, slh_dsa::SlhDsaSignatureProvider};
+use axvora_crypto::slh_dsa::{SlhDsaAlgorithm, SlhDsaSignatureProvider};
 use slh_dsa::{Shake128f, Signature as SlhDsaSignature, VerifyingKey, signature::Verifier};
 
 /// DER-encoded `id-slh-dsa-shake-128f` OBJECT IDENTIFIER
@@ -86,7 +86,7 @@ fn openssl_with_slh_dsa() -> Option<PathBuf> {
 /// Rust provider signs; OpenSSL verifies from a constructed SPKI.
 fn rust_signs_openssl_verifies(openssl: &Path, dir: &Path) {
     let provider =
-        SlhDsaSignatureProvider::from_seed(SignatureAlgorithm::SlhDsaShake128f, &[0x2a; 48])
+        SlhDsaSignatureProvider::from_seed(SlhDsaAlgorithm::Shake128f, &[0x2a; 48])
             .expect("seeded key");
     let signature = provider.sign(MESSAGE).expect("Rust signs");
     let spki = spki_der(SLH_DSA_SHAKE_128F_OID, &provider.verifying_key());

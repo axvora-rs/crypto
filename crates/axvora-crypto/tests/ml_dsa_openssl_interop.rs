@@ -77,7 +77,6 @@ fn openssl_interoperability_both_directions() {
             SignatureAlgorithm::MlDsa87 => {
                 openssl_signs_rust_verifies::<MlDsa87>(&openssl, &case_dir, algorithm)
             }
-            SignatureAlgorithm::SlhDsaShake128f => {}
         }
         println!(
             "{}: Rust -> OpenSSL verified; OpenSSL -> Rust verified",

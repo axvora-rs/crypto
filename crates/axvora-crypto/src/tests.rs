@@ -152,7 +152,6 @@ fn policy(require_hybrid: bool) -> Result<CryptoPolicy, PolicyError> {
         authentication: AuthenticationPolicy::default(),
         signatures: SignaturePolicy::default(),
         storage: StoragePolicy::default(),
-        providers: Default::default(),
         exceptions: Vec::new(),
     })
 }
@@ -490,7 +489,7 @@ async fn rotation_and_revocation_require_provider_confirmation() {
     );
     assert!(matches!(
         manager.revoke_key(&key_id).await,
-        Err(KeyLifecycleError::RevocationNotConfirmed)
+        Err(KeyGuardError::RevocationNotConfirmed)
     ));
 
     let manager = KeyLifecycleManager::new(
@@ -515,7 +514,7 @@ async fn revocation_requires_a_matching_audit_event() {
     );
     assert!(matches!(
         manager.audited_revoke_key(&key_id).await,
-        Err(KeyLifecycleError::RevocationAuditMissing)
+        Err(KeyGuardError::RevocationAuditMissing)
     ));
 }
 
@@ -547,6 +546,6 @@ async fn backup_and_restore_preserve_the_key_identity() {
     );
     assert!(matches!(
         manager.restore_key(&key_id, &backup).await,
-        Err(KeyLifecycleError::ProviderMetadataMismatch)
+        Err(KeyGuardError::ProviderMetadataMismatch)
     ));
 }

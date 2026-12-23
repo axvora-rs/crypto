@@ -22,7 +22,6 @@ fn policy(groups: &[KeyExchangeGroup], required: bool) -> Result<CryptoPolicy, c
         authentication: crate::AuthenticationPolicy::default(),
         signatures: crate::SignaturePolicy::default(),
         storage: crate::StoragePolicy::default(),
-        providers: Default::default(),
         exceptions: Vec::new(),
     })
 }

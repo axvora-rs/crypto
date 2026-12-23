@@ -31,7 +31,6 @@ impl Key {
             SignatureAlgorithm::MlDsa44 => Ok(Self::MlDsa44(SigningKey::from_seed(&seed))),
             SignatureAlgorithm::MlDsa65 => Ok(Self::MlDsa65(SigningKey::from_seed(&seed))),
             SignatureAlgorithm::MlDsa87 => Ok(Self::MlDsa87(SigningKey::from_seed(&seed))),
-            _ => Err(SignatureError::UnsupportedAlgorithm),
         }
     }
 

@@ -459,10 +459,10 @@ mod tests {
         assert!(registry.contains::<DataKeys>(&id()));
     }
 
-    fn policy(data_key: Option<ProviderId>) -> crate::CryptoPolicy {
+    fn policy() -> crate::CryptoPolicy {
         use crate::{
-            AuthenticationPolicy, CryptoPolicy, KeyExchangeGroup, PolicyVersion, ProviderPolicy,
-            SecurityProfile, SignaturePolicy, StoragePolicy, TlsVersion, TransportPolicy,
+            AuthenticationPolicy, CryptoPolicy, KeyExchangeGroup, PolicyVersion, SecurityProfile,
+            SignaturePolicy, StoragePolicy, TlsVersion, TransportPolicy,
         };
 
         CryptoPolicy {
@@ -479,11 +479,14 @@ mod tests {
             authentication: AuthenticationPolicy::default(),
             signatures: SignaturePolicy::default(),
             storage: StoragePolicy::default(),
-            providers: ProviderPolicy {
-                data_key,
-                ..ProviderPolicy::default()
-            },
             exceptions: Vec::new(),
+        }
+    }
+
+    fn providers(data_key: Option<ProviderId>) -> crate::ProviderPolicy {
+        crate::ProviderPolicy {
+            data_key,
+            ..crate::ProviderPolicy::default()
         }
     }
 
@@ -495,9 +498,13 @@ mod tests {
             .register::<DataKeys>(id(), ProviderKind::CloudKms, provider.clone())
             .unwrap_or_else(|error| panic!("{error}"));
 
-        let selected = policy(Some(id()))
-            .select_providers(&registry)
-            .unwrap_or_else(|error| panic!("{error}"));
+        let crypto_policy = policy();
+        let selected = crate::CryptoProviderSelection {
+            policy: &crypto_policy,
+            providers: &providers(Some(id())),
+        }
+        .select_providers(&registry)
+        .unwrap_or_else(|error| panic!("{error}"));
         assert!(Arc::ptr_eq(
             &selected
                 .data_key
@@ -509,9 +516,12 @@ mod tests {
         assert!(selected.audit.is_none());
         assert!(selected.recovery.is_none());
 
-        let none = policy(None)
-            .select_providers(&registry)
-            .unwrap_or_else(|error| panic!("{error}"));
+        let none = crate::CryptoProviderSelection {
+            policy: &crypto_policy,
+            providers: &providers(None),
+        }
+        .select_providers(&registry)
+        .unwrap_or_else(|error| panic!("{error}"));
         assert!(none.data_key.is_none());
     }
 
@@ -522,10 +532,18 @@ mod tests {
             .register::<DataKeys>(id(), ProviderKind::Software, Arc::new(MockProvider))
             .unwrap_or_else(|error| panic!("{error}"));
 
-        let mut audit_policy = policy(None);
-        audit_policy.providers.audit = Some(id());
+        let crypto_policy = policy();
+        let providers = crate::ProviderPolicy {
+            audit: Some(id()),
+            ..crate::ProviderPolicy::default()
+        };
         assert_eq!(
-            audit_policy.select_providers(&registry).err(),
+            crate::CryptoProviderSelection {
+                policy: &crypto_policy,
+                providers: &providers,
+            }
+            .select_providers(&registry)
+            .err(),
             Some(ProviderRegistryError::MissingCapability {
                 provider: "kms-a".to_owned(),
                 capability: "key-audit",
