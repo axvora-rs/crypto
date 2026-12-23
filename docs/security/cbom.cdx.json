@@ -1,0 +1,328 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:0194297f-ab14-5244-8ded-6a253ba355fa",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-06T00:00:00Z",
+    "tools": [
+      {
+        "vendor": "AXVORA",
+        "name": "export_cbom.py",
+        "version": "1"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "bom-ref": "axvora:crypto-inventory",
+      "name": "axvora-crypto-inventory",
+      "version": "1"
+    },
+    "properties": [
+      {
+        "name": "axvora:source-inventory",
+        "value": "docs/security/crypto-inventory.json"
+      },
+      {
+        "name": "axvora:source-schema",
+        "value": "axvora.crypto-inventory/v1"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "axvora:crypto-inventory:auth.jwt.verify",
+      "name": "auth.jwt.verify",
+      "description": "Application JWT signature verification",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "properties": [
+        {
+          "name": "axvora:inventory-status",
+          "value": "implemented"
+        },
+        {
+          "name": "axvora:implementation",
+          "value": "jsonwebtoken@10.3.0"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "HS256"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "RS256"
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "JWT"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "axvora-auth"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "application"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "identity-provider"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "axvora:crypto-inventory:transport.database.sqlx",
+      "name": "transport.database.sqlx",
+      "description": "TLS for configured PostgreSQL and MySQL connections",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "TLS"
+        }
+      },
+      "properties": [
+        {
+          "name": "axvora:inventory-status",
+          "value": "experimental"
+        },
+        {
+          "name": "axvora:implementation",
+          "value": "sqlx/rustls@0.9.1"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "Provider-configured TLS algorithms; inventory is incomplete until real endpoints are observed."
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "TLS"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "axvora-db"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "database"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "native trust store"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "axvora:crypto-inventory:transport.optional.rustls-aws-lc",
+      "name": "transport.optional.rustls-aws-lc",
+      "description": "Optional application TLS client and server configuration",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "TLS 1.3"
+        }
+      },
+      "properties": [
+        {
+          "name": "axvora:inventory-status",
+          "value": "experimental"
+        },
+        {
+          "name": "axvora:implementation",
+          "value": "rustls@0.23.48"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "TLS 1.3"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "X25519MLKEM768"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "SecP256r1MLKEM768"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "AWS-LC-RS provider defaults"
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "TLS 1.3"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "axvora-crypto"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "application"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "gateway or proxy"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "peer"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "axvora:crypto-inventory:key-management.optional.openbao-transit",
+      "name": "key-management.optional.openbao-transit",
+      "description": "Generate and wrap data-encryption keys through an OpenBao Transit mount",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae"
+        }
+      },
+      "properties": [
+        {
+          "name": "axvora:inventory-status",
+          "value": "experimental"
+        },
+        {
+          "name": "axvora:implementation",
+          "value": "openbao-sdk@2.3.0"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "AES-256-GCM96 Transit key wrapping"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "OpenBao-generated 256-bit data keys"
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "OpenBao Transit API over HTTPS in production configuration"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "axvora-crypto"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "OpenBao Transit"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "application process"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "axvora:crypto-inventory:storage.application.envelope-age",
+      "name": "storage.application.envelope-age",
+      "description": "Authenticated streaming envelope encryption for database fields, documents, objects, backups, and message payloads",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae"
+        }
+      },
+      "properties": [
+        {
+          "name": "axvora:inventory-status",
+          "value": "experimental"
+        },
+        {
+          "name": "axvora:implementation",
+          "value": "age@0.13.0"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "age v1 (ChaCha20-Poly1305 STREAM, HMAC-SHA256 header MAC)"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "X-Wing hybrid recipient (ML-KEM-768 + X25519)"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "Provider-wrapped 256-bit data keys"
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "age v1 file format"
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "Configured key-management provider API"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "axvora-crypto"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "application process"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "key-management provider"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "axvora:crypto-inventory:signature.application.ml-dsa",
+      "name": "signature.application.ml-dsa",
+      "description": "Post-quantum digital signatures for application artifacts and future JOSE/COSE or X.509 profiles",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature"
+        }
+      },
+      "properties": [
+        {
+          "name": "axvora:inventory-status",
+          "value": "experimental"
+        },
+        {
+          "name": "axvora:implementation",
+          "value": "ml-dsa@0.1.2"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "ML-DSA-44"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "ML-DSA-65"
+        },
+        {
+          "name": "axvora:inventory-algorithm",
+          "value": "ML-DSA-87"
+        },
+        {
+          "name": "axvora:inventory-protocol",
+          "value": "FIPS 204 algorithm interface only; RFC 9964 and RFC 9881 serializations are not implemented"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "axvora-crypto"
+        },
+        {
+          "name": "axvora:inventory-component",
+          "value": "application process"
+        }
+      ]
+    }
+  ]
+}

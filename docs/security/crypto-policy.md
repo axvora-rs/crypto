@@ -25,7 +25,15 @@ authorized, versioned, and auditable by the application.
 The current TLS adapter fails closed when policy requests workload trust-domain
 validation because SPIFFE identity verification is not implemented here.
 
-The five requested profile labels are represented. Prescriptive constructors,
-compliance mappings, and typed provider capability negotiation are not
-implemented yet. Do not treat `HighAssurance` or `ComplianceOriented` as proof
-of certification.
+The five requested profile labels are represented. Prescriptive constructors
+and compliance mappings are not implemented yet. Do not treat
+`HighAssurance` or `ComplianceOriented` as proof of certification.
+
+`ProviderPolicy` names a provider per capability (`data_key`,
+`administration`, `audit`, `recovery`). `CryptoPolicy::select_providers`
+resolves those names against a `ProviderRegistry`; an absent entry stays
+`None` and never falls back to another registered provider. Providers are
+registered under an explicit `ProviderKind` (`software`, `hsm`, `tpm`,
+`cloud_kms`) that classifies the infrastructure without changing the capability
+contracts. A kind is declared metadata, not an attestation, and
+`is_hardware_backed` reports only that declaration.

@@ -70,7 +70,7 @@
     }
   ],
   "dependencies": [
-    {"package": "age", "version": "0.13.0"},
+    {"package": "axvora-age", "version": "0.13.0"},
     {"package": "age-core", "version": "0.13.0"},
     {"package": "aws-lc-rs", "version": "1.19.0"},
     {"package": "aws-lc-sys", "version": "0.47.0"},
