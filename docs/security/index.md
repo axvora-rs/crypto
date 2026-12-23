@@ -98,9 +98,9 @@ tests are reported as partially verified, not verified.
 - Several capabilities are opt-in and experimental; production TLS topology,
   PostgreSQL multi-replica behavior, key rewrapping, and independent review
   remain unverified (see each document).
-- `workload-identity.md` describes SPIFFE/SPIRE as not implemented, while the
-  crate contains SPIFFE identity contracts and a workload test. The discrepancy
-  is recorded in the [implementation status](../implementation-status.md) and is
-  not silently resolved.
-- Anchor-level link checking is not automated; the ecosystem validator ignores
-  `#fragment` targets.
+- SPIFFE identity contracts are implemented (`src/spiffe.rs`) with a passing
+  workload test; SPIRE/Workload API integration and `spiffe-rustls` mTLS
+  integration are not implemented (see [workload-identity.md](workload-identity.md)
+  and the [implementation status](../implementation-status.md)).
+- The ecosystem validator checks Markdown heading anchors; HTML `id`/`name`
+  anchors are not validated.

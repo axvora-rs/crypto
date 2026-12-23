@@ -47,9 +47,11 @@ experimental; missing or incompatible providers fail closed. See
 
 ## Recorded discrepancies
 
-- [workload-identity.md](security/workload-identity.md) and the architecture
-  document describe workload identity as not implemented, while
-  `crates/axvora-crypto/src/spiffe.rs` provides SPIFFE identity contracts with a
-  passing-style workload test. Both facts are reported here rather than
-  reconciled by rewriting either source (DA-K4). SPIFFE/SPIRE and the Workload
-  API remain unimplemented.
+- Resolved 2026-12-23: [workload-identity.md](security/workload-identity.md)
+  previously described workload identity as not implemented while
+  `crates/axvora-crypto/src/spiffe.rs` already provided SPIFFE identity
+  contracts. The security documents now distinguish the implemented contracts
+  (ID parsing, trust-domain enforcement, SVID authorization, rotation;
+  workload test passing) from the unimplemented SPIRE/Workload API and
+  `spiffe-rustls` mTLS integration. The TLS adapter still fails closed when
+  workload trust-domain validation is requested.

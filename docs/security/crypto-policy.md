@@ -23,7 +23,9 @@ authorized, versioned, and auditable by the application.
 
 `PostQuantumRequired` cannot be used unless hybrid key exchange is mandatory.
 The current TLS adapter fails closed when policy requests workload trust-domain
-validation because SPIFFE identity verification is not implemented here.
+validation because SPIFFE identity verification is not implemented in the TLS
+adapter (the standalone SPIFFE contracts in `src/spiffe.rs` are not wired into
+it; see [workload-identity.md](workload-identity.md)).
 
 The five requested profile labels are represented. Prescriptive constructors
 and compliance mappings are not implemented yet. Do not treat

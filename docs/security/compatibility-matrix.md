@@ -14,7 +14,7 @@
 | AWS Encryption SDK for Rust | `aws-esdk` 1.2.4 candidate | Small-message envelope encryption, authenticated encryption context, key commitment, AWS KMS keyrings; no streaming | Evaluated, not added; adapter, dependency/advisory review, interop tests, and performance measurements pending |
 | Google Tink Rust | `tink-streaming-aead` 0.3.0 / `tink-ffi` 0.1.3 candidates | Streaming AEAD available through unofficial Rust port or C++ FFI wrapper | Evaluated, not added; Rust support/provenance, dependency review, and OpenBao interoperability are not verified |
 | OpenSSL | Not resolved | No direct provider integration | Not implemented |
-| SPIFFE/SPIRE | `spiffe` 0.19.0 / `spiffe-rustls` 0.11.0 available | Workload API X.509-SVID source and rustls mTLS integration exist upstream | Not implemented in AXVORA; no SPIRE deployment available for verification |
+| SPIFFE/SPIRE | `spiffe` 0.19.0 / `spiffe-rustls` 0.11.0 available | Workload API X.509-SVID source and rustls mTLS integration exist upstream | SPIFFE identity contracts implemented in AXVORA (`src/spiffe.rs`, workload test passes); SPIRE Workload API source and `spiffe-rustls` mTLS integration not implemented; no SPIRE deployment available for verification |
 
 The matrix is a repository snapshot, not an upstream support promise. Verify
 versions, advisories, licenses, target platforms, and provider behavior again
