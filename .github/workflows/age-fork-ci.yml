@@ -45,7 +45,7 @@ jobs:
       - name: Generate and validate SBOM
         run: |
           cargo cyclonedx --all --all-features --target all --format json --spec-version 1.5 --override-filename bom
-          python3 -c 'import json; d=json.load(open("bom.json")); assert d["bomFormat"] == "CycloneDX" and d["components"]'
+          jq -e '.bomFormat == "CycloneDX" and (.components | type == "array") and (.components | length) > 0' bom.json >/dev/null
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: axvora-age-sbom

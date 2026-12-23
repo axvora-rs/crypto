@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/axvora-crypto"]
+members = ["crates/axvora-crypto", "tools/axvora-crypto-tools"]
 
 [workspace.package]
 version = "0.2.1"

@@ -100,8 +100,8 @@ Framework-level status is also published in the
   `crates/axvora-crypto/Cargo.toml`.
 - Security artifacts: `docs/security/crypto-inventory.json` and
   `docs/security/cbom.cdx.json`.
-- Inventory and CBOM tooling: `scripts/check_crypto_inventory.py`,
-  `scripts/export_cbom.py`, `scripts/check_cbom.py`.
+- Inventory and CBOM tooling: `tools/axvora-crypto-tools`
+  (`inventory`, `export-cbom`, `check-cbom`).
 
 The repository `README.md` documents the verification commands
 (`cargo fmt`, `cargo check`, `cargo clippy`, `cargo test`, `cargo doc`). This

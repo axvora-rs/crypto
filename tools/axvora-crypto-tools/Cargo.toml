@@ -1,0 +1,22 @@
+[package]
+name = "axvora-crypto-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Crypto inventory and CycloneDX CBOM check/export tools for AXVORA."
+
+[[bin]]
+name = "axvora-crypto-tools"
+path = "src/main.rs"
+
+[dependencies]
+jsonschema = { version = "0.67", default-features = false, features = ["idna"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+tempfile = { workspace = true }
+toml = "0.8"
+uuid = { version = "1", features = ["v5"] }
+
+[lints]
+workspace = true

@@ -41,7 +41,7 @@ application configuration/features.
 | Workload identity | Not implemented; unsupported trust-domain requirements fail closed |
 | PQ signatures | Optional ML-DSA-44/65/87 provider; FIPS 204 algorithm operations and negative cases tested; interoperability with OpenSSL 4.1.1 verified in both directions for all three parameter sets by the ignored test `tests/ml_dsa_openssl_interop.rs`; RFC 9964 JOSE/COSE and RFC 9881 X.509 serialization and external identity-provider interoperability are not implemented |
 | PQ hash-based signatures | Optional SLH-DSA-SHAKE-128f provider behind `slh-dsa`; FIPS 205 sizes and negative cases tested; interoperability with OpenSSL 4.1.1 verified in both directions by the ignored test `tests/slh_dsa_openssl_interop.rs`; one of twelve parameter sets, no JOSE/COSE or X.509 serialization |
-| CycloneDX CBOM export | `scripts/export_cbom.py` maps every inventory entry to a CycloneDX 1.6 cryptographic-asset component; `scripts/check_cbom.py` validates against the vendored official schema with a negative self-test. Static mapping only, no runtime discovery |
+| CycloneDX CBOM export | `tools/axvora-crypto-tools export-cbom` maps every inventory entry to a CycloneDX 1.6 cryptographic-asset component; `check-cbom` validates against the vendored official schema with a negative self-test. Static mapping only, no runtime discovery |
 
 See [the threat model](threat-model.md), [policy](crypto-policy.md), and
 [compatibility matrix](compatibility-matrix.md).

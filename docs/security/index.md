@@ -83,8 +83,8 @@ generation and validation gates.
   provider registry, migration, `spiffe`, and the feature-gated adapters.
 - `crates/axvora-crypto/tests/` and `crates/axvora-crypto/src/*_tests.rs` -
   integration, unit, and property tests.
-- `scripts/check_crypto_inventory.py`, `scripts/export_cbom.py`,
-  `scripts/check_cbom.py` - inventory and CBOM tooling.
+- `tools/axvora-crypto-tools` (`inventory`, `export-cbom`, `check-cbom`) -
+  inventory and CBOM tooling.
 
 ## Verification sources
 

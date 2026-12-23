@@ -8,7 +8,7 @@
     "tools": [
       {
         "vendor": "AXVORA",
-        "name": "export_cbom.py",
+        "name": "axvora-crypto-tools",
         "version": "1"
       }
     ],
