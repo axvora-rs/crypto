@@ -3,7 +3,13 @@ name: Age fork verification
 on:
   push:
     branches: [master]
+    paths:
+      - 'forks/axvora-age/**'
+      - '.github/workflows/age-fork-ci.yml'
   pull_request:
+    paths:
+      - 'forks/axvora-age/**'
+      - '.github/workflows/age-fork-ci.yml'
   workflow_dispatch:
 
 permissions:
