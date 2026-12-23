@@ -25,9 +25,11 @@ age = { package = "axvora-age", version = "=0.13.0", default-features = false, o
 age-core = { version = "=0.13.0", default-features = false, optional = true }
 bech32 = { version = "0.12", optional = true }
 ml-dsa = { version = "=0.1.2", default-features = false, features = ["alloc", "zeroize"], optional = true }
+slh-dsa = { version = "=0.2.0", default-features = false, features = ["zeroize"], optional = true }
 getrandom = { version = "0.3", optional = true }
 
 [dev-dependencies]
+proptest = "1"
 rcgen.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }
@@ -38,6 +40,10 @@ rustls-aws-lc = ["dep:rustls"]
 openbao-transit = ["dep:openbao-sdk", "dep:tokio"]
 envelope-age = ["dep:age", "dep:age-core", "dep:bech32", "dep:tokio", "tokio/rt"]
 ml-dsa = ["dep:ml-dsa", "dep:getrandom"]
+slh-dsa = ["dep:slh-dsa", "dep:getrandom"]
+# Fuzzing hooks for the out-of-tree cargo-fuzz targets in ../fuzz. Never
+# enabled in production builds.
+fuzzing = ["envelope-age"]
 key-reference-sqlite = ["dep:axvora-db", "axvora-db/sqlite", "dep:sqlx", "sqlx/sqlite"]
 key-reference-postgres = ["dep:axvora-db", "axvora-db/postgres", "dep:sqlx", "sqlx/postgres"]
 
