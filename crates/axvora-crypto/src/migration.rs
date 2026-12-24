@@ -100,6 +100,38 @@ impl<S: MigrationRecordStore, C: MigrationCipher> CryptoMigration<S, C> {
 
     /// Runs or resumes one bounded migration batch.
     pub async fn run(&self) -> Result<MigrationReport, MigrationError> {
+        let mut checkpoint = self.prepare_checkpoint().await?;
+        if checkpoint.completed {
+            return Ok(MigrationReport { checkpoint });
+        }
+
+        loop {
+            let ids = self
+                .store
+                .list_pending(
+                    &self.policy.active_version,
+                    checkpoint.last_record.as_deref(),
+                    self.policy.batch_limit,
+                )
+                .await?;
+            if ids.is_empty() {
+                return self.finish_empty_batch(&mut checkpoint).await;
+            }
+            for id in ids {
+                let record = self
+                    .store
+                    .load(&id)
+                    .await?
+                    .ok_or(MigrationError::RecordMissing)?;
+                self.migrate_loaded_record(&record, &mut checkpoint).await?;
+                checkpoint.last_record = Some(id);
+                self.store.save_checkpoint(&checkpoint).await?;
+            }
+        }
+    }
+
+    /// Loads, upgrades, and normalizes the durable checkpoint for a run.
+    async fn prepare_checkpoint(&self) -> Result<MigrationCheckpoint, MigrationError> {
         let mut checkpoint = match self.store.load_checkpoint().await? {
             Some(checkpoint) => {
                 if checkpoint.active_version != self.policy.active_version {
@@ -128,7 +160,7 @@ impl<S: MigrationRecordStore, C: MigrationCipher> CryptoMigration<S, C> {
             checkpoint.completed = false;
         }
         if checkpoint.completed {
-            return Ok(MigrationReport { checkpoint });
+            return Ok(checkpoint);
         }
         if checkpoint.retry_conflicts {
             // Restart the ordered scan so records skipped after a previous
@@ -138,64 +170,61 @@ impl<S: MigrationRecordStore, C: MigrationCipher> CryptoMigration<S, C> {
             checkpoint.retry_conflicts = false;
             self.store.save_checkpoint(&checkpoint).await?;
         }
+        Ok(checkpoint)
+    }
 
-        loop {
-            let ids = self
-                .store
-                .list_pending(
-                    &self.policy.active_version,
-                    checkpoint.last_record.as_deref(),
-                    self.policy.batch_limit,
-                )
-                .await?;
-            if ids.is_empty() {
-                if checkpoint.retry_conflicts {
-                    // A conflict means at least one legacy record remains
-                    // unverified. Keep the migration incomplete and arrange
-                    // for the next invocation to scan the entire keyspace.
-                    checkpoint.last_record = None;
-                    self.store.save_checkpoint(&checkpoint).await?;
-                    return Ok(MigrationReport { checkpoint });
-                }
-                checkpoint.completed = true;
-                self.store.save_checkpoint(&checkpoint).await?;
-                return Ok(MigrationReport { checkpoint });
-            }
-            for id in ids {
-                let record = self
-                    .store
-                    .load(&id)
-                    .await?
-                    .ok_or(MigrationError::RecordMissing)?;
-                if record.policy_version == self.policy.active_version {
-                    checkpoint.skipped += 1;
-                } else if !self.policy.allows_legacy_read(&record.policy_version) {
-                    // Fail closed without touching the record or advancing the
-                    // checkpoint past it.
-                    return Err(MigrationError::LegacyReadNotAuthorized);
-                } else {
-                    let plaintext = self.cipher.decrypt(&record.ciphertext).await?;
-                    let digest = plaintext.with_bytes(sha256);
-                    let plaintext = Zeroizing::new(plaintext.with_bytes(|bytes| bytes.to_vec()));
-                    let reencrypted = self.cipher.encrypt(plaintext.as_slice()).await?;
-                    let verified = self.cipher.decrypt(&reencrypted).await?;
-                    if !verified.with_bytes(|bytes| sha256(bytes) == digest) {
-                        return Err(MigrationError::IntegrityFailure);
-                    }
-                    let replacement =
-                        StoredRecord::new(&record.id, &self.policy.active_version, reencrypted)?;
-                    match self.store.compare_and_swap(&record, &replacement).await? {
-                        SwapOutcome::Replaced => checkpoint.migrated += 1,
-                        SwapOutcome::Conflict => {
-                            checkpoint.conflicts += 1;
-                            checkpoint.retry_conflicts = true;
-                        }
-                    }
-                }
-                checkpoint.last_record = Some(id);
-                self.store.save_checkpoint(&checkpoint).await?;
+    async fn finish_empty_batch(
+        &self,
+        checkpoint: &mut MigrationCheckpoint,
+    ) -> Result<MigrationReport, MigrationError> {
+        if checkpoint.retry_conflicts {
+            // A conflict means at least one legacy record remains unverified.
+            // Keep the migration incomplete and arrange for the next
+            // invocation to scan the entire keyspace.
+            checkpoint.last_record = None;
+            self.store.save_checkpoint(checkpoint).await?;
+            return Ok(MigrationReport {
+                checkpoint: checkpoint.clone(),
+            });
+        }
+        checkpoint.completed = true;
+        self.store.save_checkpoint(checkpoint).await?;
+        Ok(MigrationReport {
+            checkpoint: checkpoint.clone(),
+        })
+    }
+
+    async fn migrate_loaded_record(
+        &self,
+        record: &StoredRecord,
+        checkpoint: &mut MigrationCheckpoint,
+    ) -> Result<(), MigrationError> {
+        if record.policy_version == self.policy.active_version {
+            checkpoint.skipped += 1;
+            return Ok(());
+        }
+        if !self.policy.allows_legacy_read(&record.policy_version) {
+            // Fail closed without touching the record or advancing the
+            // checkpoint past it.
+            return Err(MigrationError::LegacyReadNotAuthorized);
+        }
+        let plaintext = self.cipher.decrypt(&record.ciphertext).await?;
+        let digest = plaintext.with_bytes(sha256);
+        let plaintext = Zeroizing::new(plaintext.with_bytes(|bytes| bytes.to_vec()));
+        let reencrypted = self.cipher.encrypt(plaintext.as_slice()).await?;
+        let verified = self.cipher.decrypt(&reencrypted).await?;
+        if !verified.with_bytes(|bytes| sha256(bytes) == digest) {
+            return Err(MigrationError::IntegrityFailure);
+        }
+        let replacement = StoredRecord::new(&record.id, &self.policy.active_version, reencrypted)?;
+        match self.store.compare_and_swap(record, &replacement).await? {
+            SwapOutcome::Replaced => checkpoint.migrated += 1,
+            SwapOutcome::Conflict => {
+                checkpoint.conflicts += 1;
+                checkpoint.retry_conflicts = true;
             }
         }
+        Ok(())
     }
 }
 
