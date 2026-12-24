@@ -7,26 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Release target
+## [0.2.2] - 2026-12-24
 
-- `0.2.1` - Stabilization & Hardening (supersedes the unpublished `0.0.2`).
-
-### Added
-
-- Envelope encryption and hybrid downgrade protection (`f3e114e`)
-- Crypto migration engine (`2d7bfbc`)
-- Key generation, rotation and management (`6651f3b`)
-- Provider registry, policy and OpenBao transit (`a888905`)
-- Post-quantum ML-DSA (`e2dc863`)
-- Post-quantum SLH-DSA evaluation (`d518cac`)
-- Crypto inventory, CBOM and policy docs (`b65ab53`)
-- Fuzz targets, property tests and schemas (`542d6c3`)
+Foundation Consolidation & Developer Adoption. Package remains `axvora-crypto`.
 
 ### Changed
 
-- Workspace dependency lockfile refresh (`712c244`)
-- Coordinated workspace version bump to `0.0.2` (superseded by the `0.2.1` stabilization release) (`f4be642`)
-- Version policy: `0.0.1 -> 0.0.2 -> 0.2.1` is authoritative; the crates.io `0.1.0`/`0.2.0` artifacts are premature and preserved, never yanked.
+- Coordinated workspace version bump to `0.2.2`.
 
 ## [0.0.1] - 2026-12-19
 
@@ -49,5 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 These artifacts predate the corrected version policy. No `v0.1.0` or `v0.2.0` tag exists in this repository, and they are preserved for transparency - never yanked or deleted without explicit maintainer authorization. Their archive `.cargo_vcs_info.json` commits do not exist in this history (see `release/historical-archives.json`).
 
-[Unreleased]: https://github.com/axvora-rs/crypto/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/axvora-rs/crypto/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/axvora-rs/crypto/releases/tag/v0.2.2
 [0.0.1]: https://github.com/axvora-rs/crypto/releases/tag/v0.0.1
